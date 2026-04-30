@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>猫の名前クイズ</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:sans-serif;background:#f5f5f0}
+#app{max-width:400px;margin:0 auto;padding:12px;min-height:500px}
+.header{text-align:center;padding:12px 0 8px}
+.header h1{font-size:18px;font-weight:500}
+.progress-bar{background:#ddd;border-radius:99px;height:6px;margin:10px 0}
+.progress-fill{background:#7F77DD;border-radius:99px;height:6px;transition:width 0.4s ease}
+.score-row{display:flex;justify-content:space-between;font-size:13px;color:#666;margin-bottom:12px}
+.card{background:#fff;border:1px solid #e0e0e0;border-radius:12px;overflow:hidden;margin-bottom:14px}
+.cat-img{width:100%;height:220px;object-fit:cover;display:block;background:#eee}
+.img-label{text-align:center;font-size:12px;color:#999;padding:6px 0 4px}
+.question{padding:12px 14px 8px;font-size:15px;font-weight:500}
+.options{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 14px 14px}
+.opt-btn{background:#f5f5f5;border:1px solid #ddd;border-radius:8px;padding:10px 8px;font-size:14px;cursor:pointer;text-align:center;line-height:1.3}
+.opt-btn:active{transform:scale(0.97)}
+.opt-btn.correct{background:#EAF3DE;border-color:#639922;color:#27500A}
+.opt-btn.wrong{background:#FCEBEB;border-color:#A32D2D;color:#501313}
+.opt-btn.reveal{background:#E1F5EE;border-color:#0F6E56;color:#085041}
+.opt-btn:disabled{cursor:default}
+.feedback{padding:8px 14px 12px;font-size:14px;text-align:center;font-weight:500}
+.feedback.ok{color:#3B6D11}
+.feedback.ng{color:#A32D2D}
+.next-btn{display:block;width:calc(100% - 28px);margin:0 14px 14px;padding:11px;background:#fff;border:1px solid #ddd;border-radius:8px;font-size:15px;font-weight:500;cursor:pointer}
+.result{text-align:center;padding:24px 20px}
+.result .big{font-size:56px;margin-bottom:8px}
+.result h2{font-size:20px;font-weight:500;margin-bottom:6px}
+.result p{font-size:14px;color:#666;margin-bottom:20px}
+.restart-btn{padding:12px 32px;background:#fff;border:1px solid #ddd;border-radius:8px;font-size:15px;cursor:pointer}
+.start-screen{text-align:center;padding:20px 16px}
+.start-screen .emoji{font-size:48px;margin-bottom:12px}
+.start-screen h2{font-size:20px;font-weight:500;margin-bottom:8px}
+.start-screen p{font-size:14px;color:#666;margin-bottom:20px;line-height:1.6}
+.start-btn{padding:12px 32px;background:#fff;border:1px solid #ddd;border-radius:8px;font-size:15px;cursor:pointer;margin-bottom:10px;display:block;width:100%}
+.mode-label{font-size:12px;color:#999;margin-bottom:6px}
+</style>
+</head>
+<body>
+<div id="app"><div id="screen"></div></div>
+<script>
+
+// =============================================
+//  ここに猫のデータを入力してください
+//  img: 画像ファイルのパス（例: "photos/tamae.jpg"）
+//       またはURLを直接記入してもOKです
+// =============================================
+const CATS = [
+  {name:"たまえ",   img:"photos/tamae.jpg",     breed:"エキゾチックショートヘア", sex:"おんなのこ"},
+  {name:"きぬ",     img:"photos/kinu.jpg",       breed:"スコティッシュフォールド", sex:"おとこのこ"},
+  {name:"蛍",       img:"photos/hotaru.jpg",     breed:"サイベリアン",             sex:"おんなのこ"},
+  {name:"ぽぷら",   img:"photos/popura.jpg",     breed:"スコティッシュフォールド", sex:"おんなのこ"},
+  {name:"ころも",   img:"photos/koromo.jpg",     breed:"マンチカン",               sex:"おんなのこ"},
+  {name:"モナ",     img:"photos/mona.jpg",       breed:"ラグドール",               sex:"おんなのこ"},
+  {name:"梅",       img:"photos/ume.jpg",        breed:"エキゾチックショートヘア", sex:"おんなのこ"},
+  {name:"グルト",   img:"photos/guruto.jpg",     breed:"ペルシャ",                 sex:"おとこのこ"},
+  {name:"カンロ",   img:"photos/kanro.jpg",      breed:"ラガマフィン",             sex:"おとこのこ"},
+  {name:"ブラン",   img:"photos/buran.jpg",      breed:"ラグドール",               sex:"おとこのこ"},
+  {name:"こまち",   img:"photos/komachi.jpg",    breed:"スコティッシュフォールド", sex:"おんなのこ"},
+  {name:"くろすけ", img:"photos/kurosuke.jpg",   breed:"アメリカンカール",         sex:"おとこのこ"},
+  {name:"ビスコ",   img:"photos/bisuko.jpg",     breed:"スコティッシュフォールド", sex:"おとこのこ"},
+  {name:"ガルフ",   img:"photos/garufu.jpg",     breed:"サイベリアン",             sex:"おとこのこ"},
+  {name:"くらげ",   img:"photos/kurage.jpg",     breed:"ミヌエット",               sex:"おんなのこ"},
+  {name:"ルーナ",   img:"photos/ruuna.jpg",      breed:"メインクーン",             sex:"おんなのこ"},
+  {name:"ダイヤ",   img:"photos/daiya.jpg",      breed:"ヒマラヤン",               sex:"おとこのこ"},
+  {name:"ぴぴ",     img:"photos/pipi.jpg",       breed:"マンチカン",               sex:"おとこのこ"},
+  {name:"リラ",     img:"photos/rira.jpg",       breed:"アメリカンショートヘア",   sex:"おんなのこ"},
+  {name:"バンビ",   img:"photos/banbi.jpg",      breed:"ミヌエット",               sex:"おとこのこ"},
+  {name:"芽（めい）",img:"photos/mei.jpg",       breed:"ブリティッシュショートヘア",sex:"おとこのこ"},
+  {name:"蕾（らい）",img:"photos/rai.jpg",       breed:"ブリティッシュショートヘア",sex:"おとこのこ"},
+  {name:"ぼさつ",   img:"photos/bosatsu.jpg",    breed:"ラムキン",                 sex:"おんなのこ"},
+  {name:"とんすけ", img:"photos/tonsuke.jpg",    breed:"メインクーン",             sex:"おとこのこ"},
+  {name:"わらび",   img:"photos/warabi.jpg",     breed:"エキゾチックショートヘア", sex:"おんなのこ"},
+  {name:"ハウル",   img:"photos/hauru.jpg",      breed:"ノルウェージャンフォレストキャット",sex:"おとこのこ"},
+  {name:"しろすけ", img:"photos/shirosuke.jpg",  breed:"メインクーン",             sex:"おとこのこ"},
+  {name:"のりまる", img:"photos/norimaru.jpg",   breed:"マンチカン",               sex:"おとこのこ"},
+  {name:"セナ",     img:"photos/sena.jpg",       breed:"シンガプーラ",             sex:"おんなのこ"},
+  {name:"シェル",   img:"photos/sheru.jpg",      breed:"セルカークレックス",       sex:"おとこのこ"},
+  {name:"コッペ",   img:"photos/koppe.jpg",      breed:"アビシニアン",             sex:"おんなのこ"},
+  {name:"マーチ",   img:"photos/maachi.jpg",     breed:"トンキニーズ",             sex:"おとこのこ"},
+  {name:"meru",     img:"photos/meru.jpg",       breed:"アメリカンカール",         sex:"おんなのこ"},
+  {name:"ごまさば", img:"photos/gomasaba.jpg",   breed:"マンチカン",               sex:"おんなのこ"},
+  {name:"ロッキー", img:"photos/rokkii.jpg",     breed:"ロシアンブルー",           sex:"おとこのこ"},
+  {name:"パルム",   img:"photos/parumu.jpg",     breed:"バーマン",                 sex:"おんなのこ"},
+  {name:"ポム",     img:"photos/pomu.jpg",       breed:"ラガマフィン",             sex:"おとこのこ"},
+];
+// =============================================
+
+const TOTAL = 10;
+let questions=[], current=0, score=0, answered=false, mode='name';
+
+function shuffle(a){let b=[...a];for(let i=b.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b}
+
+function makeQuestion(cat, allCats){
+  let wrong = shuffle(allCats.filter(c=>c.name!==cat.name)).slice(0,3).map(c=>c.name);
+  let opts = shuffle([cat.name,...wrong]);
+  return {cat, opts};
+}
+
+function startGame(m){
+  mode = m;
+  let pool = mode==='all' ? shuffle(CATS) : shuffle(CATS).slice(0,TOTAL);
+  questions = pool.map(cat=>makeQuestion(cat, CATS));
+  current=0; score=0; answered=false;
+  renderQuestion();
+}
+
+function renderStart(){
+  document.getElementById('screen').innerHTML = `
+    <div class="start-screen">
+      <div class="emoji">🐱</div>
+      <h2>猫カフェモカ新宿<br>猫の名前クイズ</h2>
+      <p>写真を見て名前を当てよう！<br>全10問・4択です</p>
+      <div class="mode-label">モードを選んでスタート</div>
+      <button class="start-btn" onclick="startGame('name')">🎯 通常モード（10問）</button>
+      <button class="start-btn" onclick="startGame('all')">🔥 全員モード（${CATS.length}問）</button>
+    </div>`;
+}
+
+function renderQuestion(){
+  let total = mode==='all' ? CATS.length : TOTAL;
+  if(current >= total){renderResult();return;}
+  let q = questions[current];
+  let pct = Math.round((current/total)*100);
+  document.getElementById('screen').innerHTML = `
+    <div class="header"><h1>猫の名前は？</h1></div>
+    <div class="score-row">
+      <span>問題 ${current+1} / ${total}</span>
+      <span>正解 ${score} 問</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+    <div class="card">
+      <img src="${q.cat.img}" alt="" class="cat-img" onerror="this.src='';this.alt='画像なし'">
+      <div class="img-label">${q.cat.breed} · ${q.cat.sex}</div>
+      <div class="question">この猫ちゃんの名前は？</div>
+      <div class="options" id="opts">
+        ${q.opts.map((o,i)=>`<button class="opt-btn" id="opt${i}" onclick="answer('${o.replace(/'/g,"\\'")}','${q.cat.name.replace(/'/g,"\\'")}',${i})">${o}</button>`).join('')}
+      </div>
+      <div class="feedback" id="fb"></div>
+    </div>
+    <button class="next-btn" id="nextbtn" style="display:none" onclick="next()">次の問題 →</button>`;
+}
+
+function answer(chosen, correct, idx){
+  if(answered) return;
+  answered=true;
+  let correct_idx = questions[current].opts.indexOf(correct);
+  let btns = document.querySelectorAll('.opt-btn');
+  btns.forEach(b=>b.disabled=true);
+  let fb = document.getElementById('fb');
+  if(chosen===correct){
+    score++;
+    btns[idx].classList.add('correct');
+    fb.className='feedback ok';
+    fb.textContent='正解！ 🎉';
+  } else {
+    btns[idx].classList.add('wrong');
+    btns[correct_idx].classList.add('reveal');
+    fb.className='feedback ng';
+    fb.textContent='不正解… 正解は「'+correct+'」でした';
+  }
+  document.getElementById('nextbtn').style.display='block';
+}
+
+function next(){
+  answered=false;
+  current++;
+  renderQuestion();
+}
+
+function renderResult(){
+  let total = mode==='all' ? CATS.length : TOTAL;
+  let pct = Math.round((score/total)*100);
+  let emoji = pct>=90?'🏆':pct>=70?'😸':pct>=50?'😺':'🙀';
+  let msg = pct>=90?'パーフェクトに近い！猫マスター！':pct>=70?'なかなか詳しい！':pct>=50?'もう少し！頑張れ！':'また遊んで覚えよう！';
+  document.getElementById('screen').innerHTML = `
+    <div class="result">
+      <div class="big">${emoji}</div>
+      <h2>${score} / ${total} 問正解</h2>
+      <p>${msg}</p>
+      <button class="restart-btn" onclick="renderStart()">もう一度遊ぶ</button>
+    </div>`;
+}
+
+renderStart();
+</script>
+</body>
+</html>
